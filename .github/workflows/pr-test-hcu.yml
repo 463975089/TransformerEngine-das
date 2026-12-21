@@ -321,6 +321,20 @@ jobs:
                  pip install --force-reinstall --no-deps ${WHEEL_DIR}/*.whl
             
             
+            - name: run flash-attn compatibility test
+              shell: bash
+              run: |
+                  source /opt/dtk/env.sh
+                  export NVTE_WITH_CUSOLVERMP=1
+                  export HIPSOLVERMP_HOME=/home/hipsolverMP-install
+                  export LD_LIBRARY_PATH="/home/hipsolverMP-install/lib:/usr/local/lib:/usr/local/lib64:${LD_LIBRARY_PATH:-}"
+                  export HIP_VISIBLE_DEVICES=0
+                  export REPORTS_DIR="${REPORTS_DIR:-${WORK_SPACE}/reports}"
+                  export XML_LOG_DIR="${XML_LOG_DIR:-${REPORTS_DIR}/junit}"
+                  mkdir -p "${XML_LOG_DIR}"
+                  export TE_PATH=${GITHUB_WORKSPACE}
+                  python3 -m pytest --tb=auto --junitxml=$XML_LOG_DIR/pytest_test_flash_attn_import.xml $TE_PATH/tests/pytorch/attention/test_flash_attn_import.py
+
             - name: run full tests
               if: github.event_name != 'pull_request_target'
               shell: bash
@@ -356,7 +370,7 @@ jobs:
               run: python3 .github/scripts/parse_junit.py "${REPORTS_DIR:-reports}/junit" --no-fail
 
             - name: Upload junit reports
-              if: github.event_name == 'pull_request_target'
+              if: always()
               uses: actions/upload-artifact@v4
               with:
                 name: junit-xml-l0-${{ matrix.hw }}
